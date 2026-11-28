@@ -55,6 +55,7 @@ api.interceptors.request.use(async (config) => {
   }
 
   config.headers = config.headers || {}
+  config.headers['X-Timezone'] = Intl.DateTimeFormat().resolvedOptions().timeZone
   if (csrfToken && !config.headers['X-CSRF-TOKEN']) {
     config.headers['X-CSRF-TOKEN'] = csrfToken
   }

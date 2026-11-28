@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
+import { todayLocal } from '../utils/date'
 import { Plus, Repeat2, Trash2, Pencil } from 'lucide-react'
 
 const emptyForm = {
   naziv: '',
   iznos: '',
   valuta: 'EUR',
-  datum_naplate: new Date().toISOString().slice(0, 10),
+  datum_naplate: todayLocal(),
   ucestalost: 'mesecno',
   kategorija_id: '',
   aktivna: true,
@@ -58,7 +59,7 @@ export default function Subskripcije() {
     const pretplataId = kategorije.find(k => k.naziv === 'Pretplate')?.id
     setForm({
       ...emptyForm,
-      datum_naplate: new Date().toISOString().slice(0, 10),
+      datum_naplate: todayLocal(),
       kategorija_id: pretplataId ? String(pretplataId) : '',
     })
     setPoruka('')
@@ -72,7 +73,7 @@ export default function Subskripcije() {
       naziv: sub.naziv,
       iznos: sub.iznos,
       valuta: sub.valuta,
-      datum_naplate: sub.sledeci_datum?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+      datum_naplate: sub.sledeci_datum?.slice(0, 10) || todayLocal(),
       ucestalost: sub.ucestalost || 'mesecno',
       kategorija_id: sub.kategorija_id,
       aktivna: sub.aktivna,

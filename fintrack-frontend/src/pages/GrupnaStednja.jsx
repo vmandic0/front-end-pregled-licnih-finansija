@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
+import { todayLocal } from '../utils/date'
 import { Plus, Users, Search, Trash2 } from 'lucide-react'
 import { useCurrency } from '../context/CurrencyContext'
 
@@ -197,7 +198,7 @@ export default function GrupnaStednja() {
               </div>
               <div>
                 <label className="text-slate-400 text-sm mb-1 block">Rok za prikupljanje (opciono)</label>
-                <input type="date" min={new Date().toISOString().slice(0, 10)} value={form.rok}
+                <input type="date" min={todayLocal()} value={form.rok}
                   onChange={e => setForm({ ...form, rok: e.target.value })}
                   className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500" />
               </div>

@@ -1,11 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
+import { todayLocal } from '../utils/date'
 import { useCurrency } from '../context/CurrencyContext'
-
-function today() {
-  const date = new Date()
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
 
 export default function TransactionModal({ show, onClose, onSaved }) {
   const { currency } = useCurrency()
@@ -19,7 +15,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
   const [form, setForm] = useState({
     kategorija_id: '',
     kolicina: '',
-    datum: today(),
+    datum: todayLocal(),
     ponavljaj: false,
     ucestalost: 'mesecno',
     interval_vrednost: 1,
@@ -34,7 +30,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
       setForm({
         kategorija_id: '',
         kolicina: '',
-        datum: today(),
+        datum: todayLocal(),
         ponavljaj: false,
         ucestalost: 'mesecno',
         interval_vrednost: 1,
@@ -94,7 +90,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
       setForm({
         kategorija_id: '',
         kolicina: '',
-        datum: today(),
+        datum: todayLocal(),
         ponavljaj: false,
         ucestalost: 'mesecno',
         interval_vrednost: 1,
