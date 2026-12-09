@@ -15,6 +15,22 @@ function getCurrentMonth() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
 }
 
+// Tooltip koji se prikazuje odmah na hover ili fokus (nativni title kasni i nije pouzdan).
+function Savet({ tekst, className = '', children }) {
+  if (!tekst) return <span className={className}>{children}</span>
+  return (
+    <span className={`relative group inline-block cursor-help ${className}`} tabIndex={0}>
+      {children}
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-20 mt-2 hidden w-64 rounded-lg border border-red-500/30 bg-[#1a1a1a] px-3 py-2 text-xs font-normal text-red-300 shadow-lg group-hover:block group-focus:block"
+      >
+        {tekst}
+      </span>
+    </span>
+  )
+}
+
 export default function Dashboard() {
   const { user, isPremium } = useAuth()
   const [rezervisanaSredstva, setRezervisanaSredstva] = useState(null)
@@ -166,10 +182,12 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
         {[
           ['Banka', stanje?.banka, Landmark, rezervisanaSredstva?.rezervisano_po_izvoru?.banka,
-            'Rezervisana sredstva su veća od stanja u banci. Uplatite novac na račun ili prebacite keš u banku.'],
+            'Rezervisana sredstva su veća od stanja u banci. Uplatite novac na račun ili prebacite keš u banku.',
+            'Stanje u banci je negativno. Uplatite novac na račun, prebacite keš u banku ili proverite da li ste uneli sve prihode.'],
           ['Keš', stanje?.kes, Banknote, rezervisanaSredstva?.rezervisano_po_izvoru?.kes,
-            'Rezervisana sredstva su veća od stanja u kešu. Podignite keš (prenos iz banke) ili dodajte prihod u kešu.'],
-        ].map(([naziv, iznos, Icon, rezervisanoIzvor, savet]) => {
+            'Rezervisana sredstva su veća od stanja u kešu. Podignite keš (prenos iz banke) ili dodajte prihod u kešu.',
+            'Stanje u kešu je negativno. Podignite keš sa bankomata (prenos iz banke) ili proverite da li ste uneli sve prihode.'],
+        ].map(([naziv, iznos, Icon, rezervisanoIzvor, savet, savetStanje]) => {
           const imaStanje = iznos !== undefined && Number.isFinite(Number(iznos))
           const imaRezervu = rezervisanoIzvor !== undefined && Number.isFinite(Number(rezervisanoIzvor))
           // Novac za ostatak meseca = stanje - rezervisano (za ovaj izvor).
@@ -182,11 +200,10 @@ export default function Dashboard() {
                 <Icon size={14} className="text-slate-500" />
               </div>
               <p className="text-slate-500 text-xs mb-1">Novac za ostatak meseca</p>
-              <p
-                title={nedovoljno ? savet : undefined}
-                className={`text-2xl font-bold ${nedovoljno ? 'text-red-400 cursor-help' : 'text-white'}`}
-              >
-                {preostalo === null ? '—' : formatMoney(preostalo, { sign: true })}
+              <p className={`text-2xl font-bold ${nedovoljno ? 'text-red-400' : 'text-white'}`}>
+                <Savet tekst={nedovoljno ? savet : ''}>
+                  {preostalo === null ? '—' : formatMoney(preostalo, { sign: true })}
+                </Savet>
               </p>
               {nedovoljno && (
                 <p className="text-red-400/80 text-xs mt-1 sm:hidden">{savet}</p>
@@ -195,7 +212,9 @@ export default function Dashboard() {
                 Rezervisano: {imaRezervu ? formatMoney(Number(rezervisanoIzvor)) : '—'}
               </p>
               <p className={`text-sm font-medium mt-1 ${Number(iznos) < 0 ? 'text-red-400' : 'text-slate-300'}`}>
-                {naziv === 'Banka' ? 'Ukupno u banci' : 'Ukupno u kešu'}: {imaStanje ? formatMoney(Number(iznos)) : '—'}
+                <Savet tekst={Number(iznos) < 0 ? savetStanje : ''}>
+                  {naziv === 'Banka' ? 'Ukupno u banci' : 'Ukupno u kešu'}: {imaStanje ? formatMoney(Number(iznos)) : '—'}
+                </Savet>
               </p>
               {Number(iznos) < 0 && (
                 <p className="text-red-400 text-xs mt-1">Negativno stanje, proverite unose.</p>
