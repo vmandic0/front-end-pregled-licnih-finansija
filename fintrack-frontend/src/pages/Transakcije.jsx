@@ -18,7 +18,6 @@ export default function Transakcije() {
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [ponavljajuce, setPonavljajuce] = useState([])
-  const [prenosi, setPrenosi] = useState([])
   const [poruka, setPoruka] = useState('')
   const { currency, formatMoney } = useCurrency()
 
@@ -26,13 +25,11 @@ export default function Transakcije() {
 
   const fetchAll = async () => {
     try {
-      const [tRes, kRes, rRes, pRes] = await Promise.all([
+      const [tRes, kRes, rRes] = await Promise.all([
         api.get('/transakcije'),
         api.get('/kategorije'),
         api.get('/ponavljajuce-transakcije'),
-        api.get('/prenosi'),
       ])
-      setPrenosi(pRes.data)
       setTransakcije(tRes.data.data || tRes.data)
       setKategorije(kRes.data.data || kRes.data)
       setPonavljajuce(rRes.data.data || rRes.data)
@@ -48,16 +45,6 @@ export default function Transakcije() {
       await fetchAll()
     } catch (error) {
       setPoruka(error.response?.data?.message || 'Brisanje ponavljajuće transakcije nije uspelo.')
-    }
-  }
-
-  const handleObrisiPrenos = async (id) => {
-    if (!confirm('Obrisati prenos?')) return
-    try {
-      await api.delete(`/prenosi/${id}`)
-      await fetchAll()
-    } catch (error) {
-      setPoruka(error.response?.data?.message || 'Brisanje prenosa nije uspelo.')
     }
   }
 
@@ -234,39 +221,6 @@ export default function Transakcije() {
           </tbody>
         </table>
       </div>
-
-      {prenosi.length > 0 && (
-        <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl overflow-hidden overflow-x-auto mt-6">
-          <div className="px-4 py-3 border-b border-white/5">
-            <h2 className="text-white font-semibold">Prenosi</h2>
-            <p className="text-slate-500 text-xs mt-1">Premeštanje novca između banke i keša. Ne ulazi u prihode i troškove.</p>
-          </div>
-          <table className="w-full min-w-[480px]">
-            <thead>
-              <tr className="border-b border-white/5">
-                <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">DATUM</th>
-                <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">SMER</th>
-                <th className="text-right text-slate-500 text-xs font-medium px-4 py-3">IZNOS ({currency})</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {prenosi.map(p => (
-                <tr key={p.id} className="border-b border-white/5">
-                  <td className="px-4 py-3 text-slate-400 text-sm">{String(p.datum).slice(0, 10)}</td>
-                  <td className="px-4 py-3 text-white text-sm">{IZVORI[p.iz]} → {IZVORI[p.u]}</td>
-                  <td className="px-4 py-3 text-slate-300 text-sm font-medium text-right">{formatMoney(parseFloat(p.iznos))}</td>
-                  <td className="px-4 py-3">
-                    <button onClick={() => handleObrisiPrenos(p.id)} className="text-slate-600 hover:text-red-400 transition">
-                      <Trash2 size={14} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
 
       {ponavljajuce.length > 0 && (
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl overflow-hidden overflow-x-auto mt-6">

@@ -10,6 +10,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Transakcije from './pages/Transakcije'
+import Prenosi from './pages/Prenosi'
 import Kategorije from './pages/Kategorije'
 import Limiti from './pages/Limiti'
 import Krediti from './pages/Krediti'
@@ -36,6 +37,7 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/transakcije" element={<Transakcije />} />
+              <Route path="/prenosi" element={<Prenosi />} />
               <Route path="/kategorije" element={<Kategorije />} />
               <Route path="/limiti" element={<Limiti />} />
               <Route path="/valute" element={<Valute />} />

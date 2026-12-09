@@ -6,7 +6,7 @@ import { useTheme } from '../context/ThemeContext'
 import {
   LayoutDashboard, ArrowLeftRight, Tag, Sliders,
   CreditCard, FileText, Users, BarChart2,
-  Globe, LogOut, Star, PiggyBank, Sun, Moon, Repeat2
+  Globe, LogOut, Star, PiggyBank, Sun, Moon, Repeat2, ArrowRightLeft
 } from 'lucide-react'
 
 const navItem = 'flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-all'
@@ -69,6 +69,9 @@ export default function Sidebar() {
           </NavLink>
           <NavLink to="/transakcije" onClick={close} className={({ isActive }) => isActive ? activeItem : navItem}>
             <ArrowLeftRight size={16} /> Transakcije
+          </NavLink>
+          <NavLink to="/prenosi" onClick={close} className={({ isActive }) => isActive ? activeItem : navItem}>
+            <ArrowRightLeft size={16} /> Prenosi
           </NavLink>
           <NavLink to="/kategorije" onClick={close} className={({ isActive }) => isActive ? activeItem : navItem}>
             <Tag size={16} /> Kategorije
