@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
 import { todayLocal } from '../utils/date'
 import { useCurrency } from '../context/CurrencyContext'
+import SourcePicker from './SourcePicker'
 
 export default function TransactionModal({ show, onClose, onSaved }) {
   const { currency } = useCurrency()
@@ -16,6 +17,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
     kategorija_id: '',
     kolicina: '',
     datum: todayLocal(),
+    izvor: 'banka',
     ponavljaj: false,
     ucestalost: 'mesecno',
     interval_vrednost: 1,
@@ -31,6 +33,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
         kategorija_id: '',
         kolicina: '',
         datum: todayLocal(),
+        izvor: 'banka',
         ponavljaj: false,
         ucestalost: 'mesecno',
         interval_vrednost: 1,
@@ -84,18 +87,21 @@ export default function TransactionModal({ show, onClose, onSaved }) {
           ucestalost: form.ucestalost,
           interval_vrednost: form.interval_vrednost,
           sledeci_datum: form.datum,
+          izvor: form.izvor,
         }
         : form
-      await api.post(endpoint, { ...payload, request_id: requestIdRef.current })
+      const res = await api.post(endpoint, { ...payload, request_id: requestIdRef.current })
+      const upozorenje = res.data?.upozorenje || null
       setForm({
         kategorija_id: '',
         kolicina: '',
         datum: todayLocal(),
+        izvor: 'banka',
         ponavljaj: false,
         ucestalost: 'mesecno',
         interval_vrednost: 1,
       })
-      onSaved?.()
+      onSaved?.(upozorenje)
       onClose()
     } catch (postError) {
       setError(postError.response?.data?.message || 'Greška pri dodavanju.')
@@ -171,6 +177,10 @@ export default function TransactionModal({ show, onClose, onSaved }) {
           <div>
             <label className="text-slate-400 text-sm mb-1 block">Datum</label>
             <input type="date" value={form.datum} onChange={e => setForm({ ...form, datum: e.target.value })} className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500" required />
+          </div>
+          <div>
+            <label className="text-slate-400 text-sm mb-1 block">Izvor sredstava</label>
+            <SourcePicker value={form.izvor} onChange={izvor => setForm({ ...form, izvor })} />
           </div>
           <label className="flex items-center gap-2 text-slate-300 text-sm">
             <input type="checkbox" checked={form.ponavljaj} onChange={e => setForm({ ...form, ponavljaj: e.target.checked })} className="accent-amber-500" />

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useCurrency } from '../context/CurrencyContext'
-import { Plus, TrendingUp, TrendingDown, Star, Trophy } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Wallet, Pencil } from 'lucide-react'
 import api from '../api/axios'
 import NotificationCenter from '../components/NotificationCenter'
 import MonthPicker from '../components/MonthPicker'
 import TransactionModal from '../components/TransactionModal'
+import SourcePicker from '../components/SourcePicker'
 import { formatMonth } from '../utils/date'
 
 function getCurrentMonth() {
@@ -23,6 +24,13 @@ export default function Dashboard() {
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth)
   const [loading, setLoading] = useState(true)
   const [showTransactionModal, setShowTransactionModal] = useState(false)
+  const [izvor, setIzvor] = useState('')
+  const [stanje, setStanje] = useState(null)
+  const [upozorenje, setUpozorenje] = useState('')
+  const [showPocetno, setShowPocetno] = useState(false)
+  const [pocetnoForm, setPocetnoForm] = useState({ banka: '', kes: '' })
+  const [pocetnoError, setPocetnoError] = useState('')
+  const { currency } = useCurrency()
   const { formatMoney } = useCurrency()
 
   useEffect(() => {
@@ -38,16 +46,19 @@ export default function Dashboard() {
         setProfil(pRes.data)
 
         await osveziRezervisanaSredstva()
+        await osveziStanje()
       } catch {}
       setLoading(false)
     }
     fetchAll()
   }, [])
 
-  const mesecneTransakcije = transakcije.filter(t => t.datum?.slice(0, 7) === selectedMonth)
+  // Statistika i limiti: ukupno (banka + keš), uz opcioni filter po izvoru.
+  const vidljive = izvor ? transakcije.filter(t => (t.izvor || 'banka') === izvor) : transakcije
+  const mesecneTransakcije = vidljive.filter(t => t.datum?.slice(0, 7) === selectedMonth)
   const sumCents = items => items.reduce((total, item) => total + Math.round((parseFloat(item.kolicina) || 0) * 100), 0) / 100
-  const prihodi = sumCents(transakcije.filter(t => t.kategorija?.tip === 'prihod'))
-  const troskovi = sumCents(transakcije.filter(t => t.kategorija?.tip === 'trosak'))
+  const prihodi = sumCents(vidljive.filter(t => t.kategorija?.tip === 'prihod'))
+  const troskovi = sumCents(vidljive.filter(t => t.kategorija?.tip === 'trosak'))
   const mesecniPrihodi = mesecneTransakcije
     .filter(t => t.kategorija?.tip === 'prihod')
     .reduce((s, t) => s + Math.round((parseFloat(t.kolicina) || 0) * 100), 0) / 100
@@ -63,10 +74,37 @@ export default function Dashboard() {
     .filter(Boolean)
     .sort()[0]
 
-  const refreshTransactions = async () => {
+  const refreshTransactions = async (poruka) => {
+    setUpozorenje(typeof poruka === 'string' ? poruka : '')
     const transakcijeRes = await api.get('/transakcije')
     setTransakcije(transakcijeRes.data.data || transakcijeRes.data)
     await osveziRezervisanaSredstva()
+    await osveziStanje()
+  }
+
+  const osveziStanje = async () => {
+    try {
+      const response = await api.get('/stanje')
+      setStanje(response.data)
+    } catch {}
+  }
+
+  const otvoriPocetno = () => {
+    setPocetnoForm({ banka: stanje?.pocetno?.banka ?? 0, kes: stanje?.pocetno?.kes ?? 0 })
+    setPocetnoError('')
+    setShowPocetno(true)
+  }
+
+  const sacuvajPocetno = async (e) => {
+    e.preventDefault()
+    setPocetnoError('')
+    try {
+      await api.put('/stanje/pocetno', { banka: pocetnoForm.banka, kes: pocetnoForm.kes })
+      setShowPocetno(false)
+      await osveziStanje()
+    } catch (error) {
+      setPocetnoError(error.response?.data?.message || 'Čuvanje početnog stanja nije uspelo.')
+    }
   }
 
   const osveziRezervisanaSredstva = async () => {
@@ -110,6 +148,43 @@ export default function Dashboard() {
           <button type="button" onClick={() => setShowTransactionModal(true)} className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
             <Plus size={16} /> Nova transakcija
           </button>
+        </div>
+      </div>
+
+      {/* Stanje po izvoru sredstava */}
+      {upozorenje && (
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm px-4 py-3 rounded-lg mb-4">{upozorenje}</div>
+      )}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
+        {[
+          ['Banka', stanje?.banka, Landmark, rezervisanaSredstva?.rezervisano_po_izvoru?.banka],
+          ['Keš', stanje?.kes, Banknote, rezervisanaSredstva?.rezervisano_po_izvoru?.kes],
+          ['Ukupno', stanje?.ukupno, Wallet, rezervisanaSredstva?.rezervisano],
+        ].map(([naziv, iznos, Icon, rezervisanoIzvor]) => (
+          <div key={naziv} className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
+            <div className="flex items-center justify-between mb-1">
+              <p className="text-slate-500 text-xs">{naziv}</p>
+              <Icon size={14} className="text-slate-500" />
+            </div>
+            <p className={`text-2xl font-bold ${Number(iznos) < 0 ? 'text-red-400' : 'text-white'}`}>
+              {Number.isFinite(Number(iznos)) && iznos !== undefined ? formatMoney(Number(iznos)) : '—'}
+            </p>
+            <p className="text-amber-400 text-sm font-medium mt-2">
+              Rezervisano: {rezervisanoIzvor !== undefined && Number.isFinite(Number(rezervisanoIzvor)) ? formatMoney(Number(rezervisanoIzvor)) : '—'}
+            </p>
+            {Number(iznos) < 0 && naziv !== 'Ukupno' && (
+              <p className="text-red-400 text-xs mt-1">Negativno stanje, proverite unose.</p>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
+        <button type="button" onClick={otvoriPocetno} className="flex items-center gap-1 text-slate-400 hover:text-white text-xs transition">
+          <Pencil size={12} /> Podesi početno stanje
+        </button>
+        <div className="flex items-center gap-2">
+          <span className="text-slate-500 text-xs">Statistika i limiti:</span>
+          <div className="w-52"><SourcePicker value={izvor} onChange={setIzvor} withAll size="sm" /></div>
         </div>
       </div>
 
@@ -197,6 +272,29 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {showPocetno && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-[var(--bg-card)] border border-white/10 rounded-xl p-6 w-full max-w-md">
+            <h2 className="text-white font-semibold mb-1">Početno stanje</h2>
+            <p className="text-slate-400 text-sm mb-4">Koliko ste imali na računu i u kešu pre nego što ste počeli da unosite transakcije.</p>
+            <form onSubmit={sacuvajPocetno} className="flex flex-col gap-4">
+              {[['banka', 'Banka'], ['kes', 'Keš']].map(([key, label]) => (
+                <div key={key}>
+                  <label className="text-slate-400 text-sm mb-1 block">{label} ({currency})</label>
+                  <input type="number" step="0.01" value={pocetnoForm[key]} onChange={e => setPocetnoForm({ ...pocetnoForm, [key]: e.target.value })}
+                    className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500" required />
+                </div>
+              ))}
+              {pocetnoError && <p className="text-red-400 text-sm">{pocetnoError}</p>}
+              <div className="flex gap-3">
+                <button type="button" onClick={() => setShowPocetno(false)} className="flex-1 bg-white/5 text-slate-300 py-3 rounded-lg">Otkaži</button>
+                <button type="submit" className="flex-1 bg-amber-500 hover:bg-amber-400 text-white font-semibold py-3 rounded-lg">Sačuvaj</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <TransactionModal
         show={showTransactionModal}

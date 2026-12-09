@@ -1,3 +1,4 @@
+import SourcePicker from '../components/SourcePicker'
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
 import { todayLocal } from '../utils/date'
@@ -14,7 +15,7 @@ export default function GrupnaStednja() {
   const [izabraniClanovi, setIzabraniClanovi] = useState([])
   const [pretraga, setPretraga] = useState('')
   const [poruka, setPoruka] = useState('')
-  const [uplataForm, setUplataForm] = useState({ iznosUdela: '', datumUplate: '' })
+  const [uplataForm, setUplataForm] = useState({ iznosUdela: '', datumUplate: '', izvor: 'banka' })
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const { currency, formatMoney } = useCurrency()
@@ -86,7 +87,7 @@ export default function GrupnaStednja() {
     try {
       await api.post(`/grupe/${selectedGrupa.id}/uplati`, uplataForm)
       setShowUplataModal(false)
-      setUplataForm({ iznosUdela: '', datumUplate: '' })
+      setUplataForm({ iznosUdela: '', datumUplate: '', izvor: 'banka' })
       fetchGrupe()
     } catch {}
     finally {
@@ -250,6 +251,10 @@ export default function GrupnaStednja() {
                 <label className="text-slate-400 text-sm mb-1 block">Datum uplate</label>
                 <input type="date" value={uplataForm.datumUplate} onChange={e => setUplataForm({ ...uplataForm, datumUplate: e.target.value })}
                   className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500" required />
+              </div>
+              <div>
+                <label className="text-slate-400 text-sm mb-1 block">Uplaćuje se iz</label>
+                <SourcePicker value={uplataForm.izvor} onChange={izvor => setUplataForm({ ...uplataForm, izvor })} />
               </div>
               <div className="flex gap-3 mt-2">
                 <button type="button" onClick={() => setShowUplataModal(false)} className="flex-1 bg-white/5 text-slate-300 py-3 rounded-lg hover:bg-white/10 transition">Otkaži</button>

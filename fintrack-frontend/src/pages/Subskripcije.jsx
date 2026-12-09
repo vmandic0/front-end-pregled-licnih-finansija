@@ -1,3 +1,4 @@
+import SourcePicker from '../components/SourcePicker'
 import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
 import { todayLocal } from '../utils/date'
@@ -11,6 +12,7 @@ const emptyForm = {
   ucestalost: 'mesecno',
   kategorija_id: '',
   aktivna: true,
+  izvor: 'banka',
 }
 
 export default function Subskripcije() {
@@ -77,6 +79,7 @@ export default function Subskripcije() {
       ucestalost: sub.ucestalost || 'mesecno',
       kategorija_id: sub.kategorija_id,
       aktivna: sub.aktivna,
+      izvor: sub.izvor || 'banka',
     })
     setPoruka('')
     setShowModal(true)
@@ -230,6 +233,10 @@ export default function Subskripcije() {
                   <option value="">Izaberi kategoriju</option>
                   {kategorije.map(k => <option key={k.id} value={k.id}>{k.naziv}</option>)}
                 </select>
+              </div>
+              <div>
+                <label className="text-slate-400 text-sm mb-1 block">Plaća se iz</label>
+                <SourcePicker value={form.izvor} onChange={izvor => setForm({ ...form, izvor })} />
               </div>
               {editId && (
                 <label className="flex items-center gap-2 text-slate-300 text-sm">

@@ -41,7 +41,7 @@ export default function TermsOfService() {
 
           <SubTitle>2. Ko može da koristi aplikaciju</SubTitle>
           <P>
-            Aplikacija je namenjena punoletnim korisnicima. Kreiranjem naloga potvrđujete da imate najmanje 18
+            Aplikacija je namenjena korisnicima koji imaju više od 16 godina. Kreiranjem naloga potvrđujete da imate najmanje 16
             godina ili odgovarajuću zakonsku sposobnost u vašoj jurisdikciji.
           </P>
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { useCurrency } from '../context/CurrencyContext'
 import { Plus, Search, Trash2 } from 'lucide-react'
+import SourcePicker, { IZVORI } from '../components/SourcePicker'
 import TransactionModal from '../components/TransactionModal'
 
 export default function Transakcije() {
@@ -12,6 +13,7 @@ export default function Transakcije() {
   const [filterKat, setFilterKat] = useState('')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
+  const [filterIzvor, setFilterIzvor] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [ponavljajuce, setPonavljajuce] = useState([])
   const [form, setForm] = useState({
@@ -91,21 +93,24 @@ export default function Transakcije() {
     const datesValid = !dateFrom || !dateTo || dateFrom <= dateTo
     const matchDateFrom = !datesValid || !dateFrom || t.datum >= dateFrom
     const matchDateTo = !datesValid || !dateTo || t.datum <= dateTo
-    return matchKat && matchSearch && matchDateFrom && matchDateTo
+    const matchIzvor = filterIzvor ? (t.izvor || 'banka') === filterIzvor : true
+    return matchKat && matchSearch && matchDateFrom && matchDateTo && matchIzvor
   })
   const invalidDateRange = dateFrom && dateTo && dateFrom > dateTo
-  const hasActiveFilters = search || filterKat || dateFrom || dateTo
+  const hasActiveFilters = search || filterKat || dateFrom || dateTo || filterIzvor
 
   const clearFilters = () => {
     setSearch('')
     setFilterKat('')
     setDateFrom('')
     setDateTo('')
+    setFilterIzvor('')
   }
 
   const sumCents = items => items.reduce((total, item) => total + Math.round((parseFloat(item.kolicina) || 0) * 100), 0) / 100
-  const prihodi = sumCents(transakcije.filter(t => t.kategorija?.tip === 'prihod'))
-  const troskovi = sumCents(transakcije.filter(t => t.kategorija?.tip === 'trosak'))
+  const poIzvoru = transakcije.filter(t => !filterIzvor || (t.izvor || 'banka') === filterIzvor)
+  const prihodi = sumCents(poIzvoru.filter(t => t.kategorija?.tip === 'prihod'))
+  const troskovi = sumCents(poIzvoru.filter(t => t.kategorija?.tip === 'trosak'))
 
   return (
     <div>
@@ -126,7 +131,7 @@ export default function Transakcije() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
           <p className="text-slate-500 text-xs mb-1">Ukupno transakcija</p>
-          <p className="text-white text-2xl font-bold">{transakcije.length}</p>
+          <p className="text-white text-2xl font-bold">{poIzvoru.length}</p>
         </div>
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
           <p className="text-slate-500 text-xs mb-1">Prihodi</p>
@@ -158,6 +163,9 @@ export default function Transakcije() {
             <option value="">Sve kategorije</option>
             {kategorije.map(k => <option key={k.id} value={k.id}>{k.naziv}</option>)}
           </select>
+          <div className="w-full sm:w-56">
+            <SourcePicker value={filterIzvor} onChange={setFilterIzvor} withAll size="sm" />
+          </div>
           <label className="flex items-center gap-2 text-slate-400 text-sm">
             <span>Od</span>
             <input
@@ -203,16 +211,17 @@ export default function Transakcije() {
               <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">KATEGORIJA</th>
               <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">DATUM</th>
               <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">TIP</th>
+              <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">IZVOR</th>
               <th className="text-right text-slate-500 text-xs font-medium px-4 py-3">IZNOS ({currency})</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
             {loading && (
-              <tr><td colSpan={6} className="text-slate-500 text-sm text-center py-8">Učitavanje...</td></tr>
+              <tr><td colSpan={7} className="text-slate-500 text-sm text-center py-8">Učitavanje...</td></tr>
             )}
             {!loading && filtered.length === 0 && (
-              <tr><td colSpan={6} className="text-slate-500 text-sm text-center py-8">Nema transakcija</td></tr>
+              <tr><td colSpan={7} className="text-slate-500 text-sm text-center py-8">Nema transakcija</td></tr>
             )}
             {filtered.map(t => (
               <tr key={t.id} className="border-b border-white/5 hover:bg-white/2 transition">
@@ -224,6 +233,7 @@ export default function Transakcije() {
                     {t.kategorija?.tip === 'prihod' ? 'Prihod' : 'Trošak'}
                   </span>
                 </td>
+                <td className="px-4 py-3 text-slate-400 text-sm">{IZVORI[t.izvor] || 'Banka'}</td>
                 <td className={`px-4 py-3 text-sm font-medium text-right ${t.kategorija?.tip === 'prihod' ? 'text-green-400' : 'text-red-400'}`}>
                   {formatMoney(t.kategorija?.tip === 'prihod' ? parseFloat(t.kolicina) : -parseFloat(t.kolicina), { sign: true })}
                 </td>

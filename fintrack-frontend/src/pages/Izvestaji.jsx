@@ -1,3 +1,4 @@
+import SourcePicker from '../components/SourcePicker'
 import { useState, useEffect } from 'react'
 import api from '../api/axios'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
@@ -8,6 +9,7 @@ export default function Izvestaji() {
   const [tip, setTip] = useState('mesecni')
   const [mesec, setMesec] = useState(new Date().getMonth() + 1)
   const [godina, setGodina] = useState(new Date().getFullYear())
+  const [izvor, setIzvor] = useState('')
   const [podaci, setPodaci] = useState(null)
   const [loading, setLoading] = useState(false)
   const { formatMoney } = useCurrency()
@@ -15,7 +17,7 @@ export default function Izvestaji() {
   const fetchIzvestaj = async () => {
     setLoading(true)
     try {
-      const params = tip === 'mesecni' ? { mesec, godina } : { godina }
+      const params = { ...(tip === 'mesecni' ? { mesec, godina } : { godina }), ...(izvor ? { izvor } : {}) }
       const res = await api.get(`/izvestaj/${tip}`, { params })
       console.log(`Podaci za [${tip}]:`, res.data)
       setPodaci(res.data)
@@ -27,10 +29,10 @@ export default function Izvestaji() {
 
   useEffect(() => {
     fetchIzvestaj()
-  }, [tip, mesec, godina])
+  }, [tip, mesec, godina, izvor])
 
   const exportCSV = async () => {
-    const params = tip === 'mesecni' ? { mesec, godina } : { godina }
+    const params = { ...(tip === 'mesecni' ? { mesec, godina } : { godina }), ...(izvor ? { izvor } : {}) }
     try {
       const res = await api.get(`/izvestaj/${tip}/csv`, { params, responseType: 'blob' })
       const url = window.URL.createObjectURL(new Blob([res.data]))
@@ -45,7 +47,7 @@ export default function Izvestaji() {
   }
 
   const exportPDF = async () => {
-    const params = tip === 'mesecni' ? { mesec, godina } : { godina }
+    const params = { ...(tip === 'mesecni' ? { mesec, godina } : { godina }), ...(izvor ? { izvor } : {}) }
     try {
       const res = await api.get(`/izvestaj/${tip}/pdf`, { params, responseType: 'blob' })
       const url = window.URL.createObjectURL(new Blob([res.data], { type: 'application/pdf' }))
@@ -150,6 +152,10 @@ export default function Izvestaji() {
               ))}
             </select>
           )}
+
+          <div className="w-56">
+            <SourcePicker value={izvor} onChange={setIzvor} withAll size="sm" />
+          </div>
 
           <select 
             value={godina} 
