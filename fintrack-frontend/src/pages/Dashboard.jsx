@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useCurrency } from '../context/CurrencyContext'
-import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Wallet, Pencil, ArrowLeftRight } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Pencil, ArrowLeftRight } from 'lucide-react'
 import api from '../api/axios'
 import NotificationCenter from '../components/NotificationCenter'
 import MonthPicker from '../components/MonthPicker'
@@ -162,28 +162,45 @@ export default function Dashboard() {
       {upozorenje && (
         <div className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm px-4 py-3 rounded-lg mb-4">{upozorenje}</div>
       )}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
         {[
-          ['Banka', stanje?.banka, Landmark, rezervisanaSredstva?.rezervisano_po_izvoru?.banka],
-          ['Keš', stanje?.kes, Banknote, rezervisanaSredstva?.rezervisano_po_izvoru?.kes],
-          ['Ukupno', stanje?.ukupno, Wallet, rezervisanaSredstva?.rezervisano],
-        ].map(([naziv, iznos, Icon, rezervisanoIzvor]) => (
-          <div key={naziv} className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
-            <div className="flex items-center justify-between mb-1">
-              <p className="text-slate-500 text-xs">{naziv}</p>
-              <Icon size={14} className="text-slate-500" />
+          ['Banka', stanje?.banka, Landmark, rezervisanaSredstva?.rezervisano_po_izvoru?.banka,
+            'Rezervisana sredstva su veća od stanja u banci. Uplatite novac na račun ili prebacite keš u banku.'],
+          ['Keš', stanje?.kes, Banknote, rezervisanaSredstva?.rezervisano_po_izvoru?.kes,
+            'Rezervisana sredstva su veća od stanja u kešu. Podignite keš (prenos iz banke) ili dodajte prihod u kešu.'],
+        ].map(([naziv, iznos, Icon, rezervisanoIzvor, savet]) => {
+          const imaStanje = iznos !== undefined && Number.isFinite(Number(iznos))
+          const imaRezervu = rezervisanoIzvor !== undefined && Number.isFinite(Number(rezervisanoIzvor))
+          // Novac za ostatak meseca = stanje - rezervisano (za ovaj izvor).
+          const preostalo = imaStanje && imaRezervu ? Math.round((Number(iznos) - Number(rezervisanoIzvor)) * 100) / 100 : null
+          const nedovoljno = preostalo !== null && preostalo < 0
+          return (
+            <div key={naziv} className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
+              <div className="flex items-center justify-between mb-1">
+                <p className="text-slate-500 text-xs">{naziv}</p>
+                <Icon size={14} className="text-slate-500" />
+              </div>
+              <p className={`text-2xl font-bold ${Number(iznos) < 0 ? 'text-red-400' : 'text-white'}`}>
+                {imaStanje ? formatMoney(Number(iznos)) : '—'}
+              </p>
+              <p className="text-amber-400 text-sm font-medium mt-2">
+                Rezervisano: {imaRezervu ? formatMoney(Number(rezervisanoIzvor)) : '—'}
+              </p>
+              <p
+                title={nedovoljno ? savet : undefined}
+                className={`text-sm font-medium mt-1 ${nedovoljno ? 'text-red-400 cursor-help' : 'text-slate-300'}`}
+              >
+                Za ostatak meseca: {preostalo === null ? '—' : formatMoney(preostalo, { sign: true })}
+              </p>
+              {nedovoljno && (
+                <p className="text-red-400/80 text-xs mt-1 sm:hidden">{savet}</p>
+              )}
+              {Number(iznos) < 0 && (
+                <p className="text-red-400 text-xs mt-1">Negativno stanje, proverite unose.</p>
+              )}
             </div>
-            <p className={`text-2xl font-bold ${Number(iznos) < 0 ? 'text-red-400' : 'text-white'}`}>
-              {Number.isFinite(Number(iznos)) && iznos !== undefined ? formatMoney(Number(iznos)) : '—'}
-            </p>
-            <p className="text-amber-400 text-sm font-medium mt-2">
-              Rezervisano: {rezervisanoIzvor !== undefined && Number.isFinite(Number(rezervisanoIzvor)) ? formatMoney(Number(rezervisanoIzvor)) : '—'}
-            </p>
-            {Number(iznos) < 0 && naziv !== 'Ukupno' && (
-              <p className="text-red-400 text-xs mt-1">Negativno stanje, proverite unose.</p>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <button type="button" onClick={otvoriPocetno} className="flex items-center gap-1 text-slate-400 hover:text-white text-xs transition">
