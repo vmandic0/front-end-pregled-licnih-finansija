@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useCurrency } from '../context/CurrencyContext'
-import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Wallet, Pencil } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Wallet, Pencil, ArrowLeftRight } from 'lucide-react'
 import api from '../api/axios'
 import NotificationCenter from '../components/NotificationCenter'
 import MonthPicker from '../components/MonthPicker'
 import TransactionModal from '../components/TransactionModal'
 import SourcePicker from '../components/SourcePicker'
+import TransferModal from '../components/TransferModal'
 import { formatMonth } from '../utils/date'
 
 function getCurrentMonth() {
@@ -27,10 +28,11 @@ export default function Dashboard() {
   const [izvor, setIzvor] = useState('')
   const [stanje, setStanje] = useState(null)
   const [upozorenje, setUpozorenje] = useState('')
+  const [showTransfer, setShowTransfer] = useState(false)
   const [showPocetno, setShowPocetno] = useState(false)
   const [pocetnoForm, setPocetnoForm] = useState({ banka: '', kes: '' })
   const [pocetnoError, setPocetnoError] = useState('')
-  const { currency } = useCurrency()
+  const { currency, rate } = useCurrency()
   const { formatMoney } = useCurrency()
 
   useEffect(() => {
@@ -90,7 +92,9 @@ export default function Dashboard() {
   }
 
   const otvoriPocetno = () => {
-    setPocetnoForm({ banka: stanje?.pocetno?.banka ?? 0, kes: stanje?.pocetno?.kes ?? 0 })
+    // Backend cuva u RSD, forma je u preferiranoj valuti.
+    const uValuti = value => Math.round((Number(value) || 0) * rate * 100) / 100
+    setPocetnoForm({ banka: uValuti(stanje?.pocetno?.banka), kes: uValuti(stanje?.pocetno?.kes) })
     setPocetnoError('')
     setShowPocetno(true)
   }
@@ -145,6 +149,9 @@ export default function Dashboard() {
               ⭐ Premium
             </span>
           )}
+          <button type="button" onClick={() => setShowTransfer(true)} className="flex items-center gap-2 bg-white/5 hover:bg-white/10 text-slate-200 text-sm font-medium px-4 py-2 rounded-lg transition">
+            <ArrowLeftRight size={16} /> Prenos
+          </button>
           <button type="button" onClick={() => setShowTransactionModal(true)} className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
             <Plus size={16} /> Nova transakcija
           </button>
@@ -212,7 +219,7 @@ export default function Dashboard() {
           <p className="text-red-400 text-2xl font-bold">{formatMoney(-mesecniTroskovi, { sign: true })}</p>
         </div>
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
-          <p className="text-slate-500 text-xs mb-1">Ukupni bilans</p>
+          <p className="text-slate-500 text-xs mb-1">Bilans transakcija</p>
           <p className={`text-2xl font-bold ${bilans >= 0 ? 'text-white' : 'text-red-400'}`}>{formatMoney(bilans, { sign: true })}</p>
           <p className="text-slate-500 text-xs mt-1">{bilans >= 0 ? 'Pozitivan bilans' : 'Negativan bilans'}</p>
         </div>
@@ -295,6 +302,12 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <TransferModal
+        show={showTransfer}
+        onClose={() => setShowTransfer(false)}
+        onSaved={refreshTransactions}
+      />
 
       <TransactionModal
         show={showTransactionModal}

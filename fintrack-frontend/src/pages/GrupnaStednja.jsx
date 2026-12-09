@@ -69,13 +69,21 @@ export default function GrupnaStednja() {
   }
 
   const handleObrisiGrupu = async grupa => {
-    if (!window.confirm(`Obrisati grupu „${grupa.naziv}“?`)) return
+    const imaUplata = parseFloat(grupa.trenutnoPrikupljeno) > 0
+    const pitanje = imaUplata
+      ? `Zatvoriti grupu „${grupa.naziv}“? Uplaćeni udeli ostaju evidentirani kao potrošeni i neće se vratiti u banku ili keš.`
+      : `Obrisati grupu „${grupa.naziv}“?`
+    if (!window.confirm(pitanje)) return
     try {
-      await api.delete(`/grupe/${grupa.id}`)
-      setGrupe(current => current.filter(item => item.id !== grupa.id))
-      setPoruka('Grupa je uspešno obrisana.')
+      const res = await api.delete(`/grupe/${grupa.id}`)
+      if (res.data?.zatvorena) {
+        setGrupe(current => current.map(item => item.id === grupa.id ? { ...item, zatvorena_at: res.data.grupa?.zatvorena_at || new Date().toISOString() } : item))
+      } else {
+        setGrupe(current => current.filter(item => item.id !== grupa.id))
+      }
+      setPoruka(res.data?.message || 'Grupa je uspešno obrisana.')
     } catch {
-      setPoruka('Nije moguće obrisati grupu.')
+      setPoruka('Nije moguće obrisati ili zatvoriti grupu.')
     }
   }
 
@@ -114,7 +122,7 @@ export default function GrupnaStednja() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
           <p className="text-slate-500 text-xs mb-1">Aktivne grupe</p>
-          <p className="text-white text-2xl font-bold">{grupe.length}</p>
+          <p className="text-white text-2xl font-bold">{grupe.filter(g => !g.zatvorena_at).length}</p>
         </div>
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
           <p className="text-slate-500 text-xs mb-1">Ukupno prikupljeno</p>
@@ -127,20 +135,25 @@ export default function GrupnaStednja() {
       </div>
 
       <div className="flex flex-col gap-4">
-        {grupe.length === 0 && <p className="text-slate-500">Nema aktivnih grupa.</p>}
+        {grupe.length === 0 && <p className="text-slate-500">Nema grupa.</p>}
         {grupe.map(g => {
           const procenat = Math.min((parseFloat(g.trenutnoPrikupljeno) / parseFloat(g.ciljIznos)) * 100, 100)
           return (
             <div key={g.id} className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-5">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-white font-medium">{g.naziv}</p>
+                <p className="text-white font-medium">
+                  {g.naziv}
+                  {g.zatvorena_at && <span className="ml-2 text-xs px-2 py-1 rounded-full bg-slate-500/10 text-slate-400">Zatvorena</span>}
+                </p>
                 <div className="flex items-center gap-3">
                   <span className="text-amber-400 font-bold">{procenat.toFixed(0)}%</span>
-                  <button onClick={() => { setSelectedGrupa(g); setShowUplataModal(true) }}
-                    className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs px-3 py-1 rounded-lg transition">
-                    Uplati
-                  </button>
-                  {g.je_kreator && (
+                  {!g.zatvorena_at && (
+                    <button onClick={() => { setSelectedGrupa(g); setShowUplataModal(true) }}
+                      className="bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 text-xs px-3 py-1 rounded-lg transition">
+                      Uplati
+                    </button>
+                  )}
+                  {g.je_kreator && !g.zatvorena_at && (
                     <button onClick={() => handleObrisiGrupu(g)} className="text-slate-500 hover:text-red-400" aria-label={`Obriši grupu ${g.naziv}`}>
                       <Trash2 size={15} />
                     </button>

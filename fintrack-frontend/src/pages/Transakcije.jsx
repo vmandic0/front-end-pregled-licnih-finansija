@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { useCurrency } from '../context/CurrencyContext'
-import { Plus, Search, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import SourcePicker, { IZVORI } from '../components/SourcePicker'
 import TransactionModal from '../components/TransactionModal'
+import EditTransactionModal from '../components/EditTransactionModal'
 
 export default function Transakcije() {
   const [transakcije, setTransakcije] = useState([])
@@ -15,15 +16,9 @@ export default function Transakcije() {
   const [dateTo, setDateTo] = useState('')
   const [filterIzvor, setFilterIzvor] = useState('')
   const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState(null)
   const [ponavljajuce, setPonavljajuce] = useState([])
-  const [form, setForm] = useState({
-    kategorija_id: '',
-    kolicina: '',
-    datum: '',
-    ponavljaj: false,
-    ucestalost: 'mesecno',
-    interval_vrednost: 1,
-  })
+  const [prenosi, setPrenosi] = useState([])
   const [poruka, setPoruka] = useState('')
   const { currency, formatMoney } = useCurrency()
 
@@ -31,40 +26,19 @@ export default function Transakcije() {
 
   const fetchAll = async () => {
     try {
-      const [tRes, kRes, rRes] = await Promise.all([
+      const [tRes, kRes, rRes, pRes] = await Promise.all([
         api.get('/transakcije'),
         api.get('/kategorije'),
         api.get('/ponavljajuce-transakcije'),
+        api.get('/prenosi'),
       ])
+      setPrenosi(pRes.data)
       setTransakcije(tRes.data.data || tRes.data)
       setKategorije(kRes.data.data || kRes.data)
       setPonavljajuce(rRes.data.data || rRes.data)
 
     } catch {}
     setLoading(false)
-  }
-
-  const handleDodaj = async (e) => {
-    e.preventDefault()
-    try {
-      const endpoint = form.ponavljaj ? '/ponavljajuce-transakcije' : '/transakcije'
-      const payload = form.ponavljaj
-        ? {
-          kategorija_id: form.kategorija_id,
-          kolicina: form.kolicina,
-          ucestalost: form.ucestalost,
-          interval_vrednost: form.interval_vrednost,
-          sledeci_datum: form.datum,
-        }
-        : form
-      const res = await api.post(endpoint, payload)
-      setPoruka(res.data.upozorenje || 'Transakcija dodata!')
-      setShowModal(false)
-      setForm({ kategorija_id: '', kolicina: '', datum: '', ponavljaj: false, ucestalost: 'mesecno', interval_vrednost: 1 })
-      await fetchAll()
-    } catch {
-      setPoruka('Greška pri dodavanju.')
-    }
   }
 
   const handleObrisiPonavljajucu = async (id) => {
@@ -74,6 +48,16 @@ export default function Transakcije() {
       await fetchAll()
     } catch (error) {
       setPoruka(error.response?.data?.message || 'Brisanje ponavljajuće transakcije nije uspelo.')
+    }
+  }
+
+  const handleObrisiPrenos = async (id) => {
+    if (!confirm('Obrisati prenos?')) return
+    try {
+      await api.delete(`/prenosi/${id}`)
+      await fetchAll()
+    } catch (error) {
+      setPoruka(error.response?.data?.message || 'Brisanje prenosa nije uspelo.')
     }
   }
 
@@ -237,7 +221,10 @@ export default function Transakcije() {
                 <td className={`px-4 py-3 text-sm font-medium text-right ${t.kategorija?.tip === 'prihod' ? 'text-green-400' : 'text-red-400'}`}>
                   {formatMoney(t.kategorija?.tip === 'prihod' ? parseFloat(t.kolicina) : -parseFloat(t.kolicina), { sign: true })}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <button onClick={() => setEditing(t)} className="text-slate-600 hover:text-amber-400 transition mr-3" aria-label="Izmeni transakciju">
+                    <Pencil size={14} />
+                  </button>
                   <button onClick={() => handleObrisi(t.id)} className="text-slate-600 hover:text-red-400 transition">
                     <Trash2 size={14} />
                   </button>
@@ -247,6 +234,39 @@ export default function Transakcije() {
           </tbody>
         </table>
       </div>
+
+      {prenosi.length > 0 && (
+        <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl overflow-hidden overflow-x-auto mt-6">
+          <div className="px-4 py-3 border-b border-white/5">
+            <h2 className="text-white font-semibold">Prenosi</h2>
+            <p className="text-slate-500 text-xs mt-1">Premeštanje novca između banke i keša. Ne ulazi u prihode i troškove.</p>
+          </div>
+          <table className="w-full min-w-[480px]">
+            <thead>
+              <tr className="border-b border-white/5">
+                <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">DATUM</th>
+                <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">SMER</th>
+                <th className="text-right text-slate-500 text-xs font-medium px-4 py-3">IZNOS ({currency})</th>
+                <th className="px-4 py-3"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {prenosi.map(p => (
+                <tr key={p.id} className="border-b border-white/5">
+                  <td className="px-4 py-3 text-slate-400 text-sm">{String(p.datum).slice(0, 10)}</td>
+                  <td className="px-4 py-3 text-white text-sm">{IZVORI[p.iz]} → {IZVORI[p.u]}</td>
+                  <td className="px-4 py-3 text-slate-300 text-sm font-medium text-right">{formatMoney(parseFloat(p.iznos))}</td>
+                  <td className="px-4 py-3">
+                    <button onClick={() => handleObrisiPrenos(p.id)} className="text-slate-600 hover:text-red-400 transition">
+                      <Trash2 size={14} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {ponavljajuce.length > 0 && (
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl overflow-hidden overflow-x-auto mt-6">
@@ -259,6 +279,7 @@ export default function Transakcije() {
               <tr className="border-b border-white/5">
                 <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">KATEGORIJA</th>
                 <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">IZNOS</th>
+                <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">IZVOR</th>
                 <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">UČESTALOST</th>
                 <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">SLEDEĆI DATUM</th>
                 <th className="px-4 py-3"></th>
@@ -269,6 +290,7 @@ export default function Transakcije() {
                 <tr key={p.id} className="border-b border-white/5">
                   <td className="px-4 py-3 text-white text-sm">{p.kategorija?.naziv}</td>
                   <td className="px-4 py-3 text-slate-400 text-sm">{formatMoney(p.kolicina)}</td>
+                  <td className="px-4 py-3 text-slate-400 text-sm">{IZVORI[p.izvor] || 'Banka'}</td>
                   <td className="px-4 py-3 text-slate-400 text-sm">
                     {p.interval_vrednost > 1 ? `Svakih ${p.interval_vrednost} ${p.ucestalost === 'nedeljno' ? 'nedelja' : p.ucestalost === 'mesecno' ? 'meseci' : 'godina'}` : p.ucestalost === 'nedeljno' ? 'Jednom nedeljno' : p.ucestalost === 'mesecno' ? 'Jednom mesečno' : 'Jednom godišnje'}
                   </td>
@@ -284,6 +306,12 @@ export default function Transakcije() {
           </table>
         </div>
       )}
+
+      <EditTransactionModal
+        transaction={editing}
+        onClose={() => setEditing(null)}
+        onSaved={(upozorenje) => { setPoruka(upozorenje || 'Transakcija izmenjena.'); fetchAll() }}
+      />
 
       <TransactionModal
         show={showModal}

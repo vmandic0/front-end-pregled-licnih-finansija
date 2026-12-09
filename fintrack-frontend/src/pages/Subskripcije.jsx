@@ -157,7 +157,7 @@ export default function Subskripcije() {
                 </div>
                 <div>
                   <p className="text-white font-medium">{sub.naziv}</p>
-                  <p className="text-slate-500 text-xs">{sub.kategorija?.naziv}</p>
+                  <p className="text-slate-500 text-xs">{sub.kategorija?.naziv} · {sub.izvor === 'kes' ? 'Keš' : 'Banka'}</p>
                 </div>
               </div>
               <div className="flex gap-2">
