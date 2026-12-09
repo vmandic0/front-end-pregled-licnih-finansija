@@ -158,10 +158,11 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stanje po izvoru sredstava */}
       {upozorenje && (
         <div className="bg-amber-500/10 border border-amber-500/30 text-amber-400 text-sm px-4 py-3 rounded-lg mb-4">{upozorenje}</div>
       )}
+
+      {/* Stanje po izvoru sredstava */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
         {[
           ['Banka', stanje?.banka, Landmark, rezervisanaSredstva?.rezervisano_po_izvoru?.banka,
@@ -176,25 +177,26 @@ export default function Dashboard() {
           const nedovoljno = preostalo !== null && preostalo < 0
           return (
             <div key={naziv} className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
-              <div className="flex items-center justify-between mb-1">
-                <p className="text-slate-500 text-xs">{naziv}</p>
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-white text-sm font-medium">{naziv}</p>
                 <Icon size={14} className="text-slate-500" />
               </div>
-              <p className={`text-2xl font-bold ${Number(iznos) < 0 ? 'text-red-400' : 'text-white'}`}>
-                {imaStanje ? formatMoney(Number(iznos)) : '—'}
-              </p>
-              <p className="text-amber-400 text-sm font-medium mt-2">
-                Rezervisano: {imaRezervu ? formatMoney(Number(rezervisanoIzvor)) : '—'}
-              </p>
+              <p className="text-slate-500 text-xs mb-1">Novac za ostatak meseca</p>
               <p
                 title={nedovoljno ? savet : undefined}
-                className={`text-sm font-medium mt-1 ${nedovoljno ? 'text-red-400 cursor-help' : 'text-slate-300'}`}
+                className={`text-2xl font-bold ${nedovoljno ? 'text-red-400 cursor-help' : 'text-white'}`}
               >
-                Za ostatak meseca: {preostalo === null ? '—' : formatMoney(preostalo, { sign: true })}
+                {preostalo === null ? '—' : formatMoney(preostalo, { sign: true })}
               </p>
               {nedovoljno && (
                 <p className="text-red-400/80 text-xs mt-1 sm:hidden">{savet}</p>
               )}
+              <p className="text-amber-400 text-sm font-medium mt-3">
+                Rezervisano: {imaRezervu ? formatMoney(Number(rezervisanoIzvor)) : '—'}
+              </p>
+              <p className={`text-sm font-medium mt-1 ${Number(iznos) < 0 ? 'text-red-400' : 'text-slate-300'}`}>
+                {naziv === 'Banka' ? 'Ukupno u banci' : 'Ukupno u kešu'}: {imaStanje ? formatMoney(Number(iznos)) : '—'}
+              </p>
               {Number(iznos) < 0 && (
                 <p className="text-red-400 text-xs mt-1">Negativno stanje, proverite unose.</p>
               )}
