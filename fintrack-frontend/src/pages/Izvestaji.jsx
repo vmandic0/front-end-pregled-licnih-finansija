@@ -69,7 +69,7 @@ export default function Izvestaji() {
       return podaci.meseci.map((item, index) => {
         // 1. Određivanje naziva meseca na X osi
         const brojMeseca = item.mesec || (index + 1)
-        const imeMeseca = new Date(0, brojMeseca - 1).toLocaleString('sr', { month: 'short' })
+        const imeMeseca = new Date(0, brojMeseca - 1).toLocaleString('sr-Latn-RS', { month: 'short' })
         
         // 2. Skeniranje svih mogućih naziva za PRIHODE unutar elementa
         const prihodiVrednost = 
@@ -101,7 +101,7 @@ export default function Izvestaji() {
 
     // Prikaz jedne kolone za Mesečni izveštaj
     if (tip === 'mesecni') {
-      const mesecIme = new Date(0, Number(mesec) - 1).toLocaleString('sr', { month: 'short' })
+      const mesecIme = new Date(0, Number(mesec) - 1).toLocaleString('sr-Latn-RS', { month: 'short' })
       return [{
         name: `${mesecIme} ${godina}`,
         Prihodi: podaci.ukupni_prihodi || 0,
@@ -147,7 +147,7 @@ export default function Izvestaji() {
             >
               {Array.from({ length: 12 }, (_, i) => (
                 <option key={i + 1} value={i + 1}>
-                  {new Date(0, i).toLocaleString('sr', { month: 'long' })}
+                  {new Date(0, i).toLocaleString('sr-Latn-RS', { month: 'long' })}
                 </option>
               ))}
             </select>
