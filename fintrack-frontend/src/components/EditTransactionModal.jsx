@@ -18,7 +18,10 @@ export default function EditTransactionModal({ transaction, onClose, onSaved }) 
     if (!transaction) return
     const initial = {
       kategorija_id: String(transaction.kategorija_id),
-      kolicina: String(round2(parseFloat(transaction.kolicina) * rate)),
+      // Devizna transakcija se menja u svojoj valuti.
+      kolicina: String(transaction.valuta_original
+        ? round2(transaction.kolicina_original)
+        : round2(parseFloat(transaction.kolicina) * rate)),
       datum: String(transaction.datum).slice(0, 10),
       izvor: transaction.izvor || 'banka',
     }
@@ -71,7 +74,7 @@ export default function EditTransactionModal({ transaction, onClose, onSaved }) 
             </select>
           </div>
           <div>
-            <label className="text-slate-400 text-sm mb-1 block">Iznos ({currency})</label>
+            <label className="text-slate-400 text-sm mb-1 block">Iznos ({transaction.valuta_original || currency})</label>
             <input type="number" min="0.01" step="0.01" value={form.kolicina} onChange={e => setForm({ ...form, kolicina: e.target.value })} className={inputClass} required />
           </div>
           <div>

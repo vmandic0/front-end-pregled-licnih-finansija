@@ -3,9 +3,11 @@ import api from '../api/axios'
 import { todayLocal } from '../utils/date'
 import { useCurrency } from '../context/CurrencyContext'
 import SourcePicker from './SourcePicker'
+import ValutaSelect from './ValutaSelect'
 
-export default function TransactionModal({ show, onClose, onSaved }) {
-  const { currency } = useCurrency()
+export default function TransactionModal({ show, onClose, onSaved, devizna = false }) {
+  const { currency, formatMoneyValue } = useCurrency()
+  const [kurs, setKurs] = useState(null)
   const [kategorije, setKategorije] = useState([])
   const [showNewCategory, setShowNewCategory] = useState(false)
   const [error, setError] = useState('')
@@ -18,6 +20,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
     kolicina: '',
     datum: todayLocal(),
     izvor: 'banka',
+        valuta: '',
     ponavljaj: false,
     ucestalost: 'mesecno',
     interval_vrednost: 1,
@@ -27,6 +30,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
     if (show) {
       fetchCategories()
       setError('')
+      if (devizna) setForm(current => ({ ...current, valuta: 'EUR', izvor: 'kes' }))
     } else {
       setShowNewCategory(false)
       setForm({
@@ -34,12 +38,24 @@ export default function TransactionModal({ show, onClose, onSaved }) {
         kolicina: '',
         datum: todayLocal(),
         izvor: 'banka',
+        valuta: '',
         ponavljaj: false,
         ucestalost: 'mesecno',
         interval_vrednost: 1,
       })
     }
   }, [show])
+
+  // Informativni kurs za devizni unos.
+  useEffect(() => {
+    setKurs(null)
+    if (!form.valuta) return
+    let aktuelno = true
+    api.post('/konvertuj', { iznos: 1, iz_valute: form.valuta, u_valutu: 'RSD' })
+      .then(res => { if (aktuelno) setKurs(Number(res.data.kurs)) })
+      .catch(() => {})
+    return () => { aktuelno = false }
+  }, [form.valuta])
 
   const fetchCategories = async () => {
     try {
@@ -97,6 +113,7 @@ export default function TransactionModal({ show, onClose, onSaved }) {
         kolicina: '',
         datum: todayLocal(),
         izvor: 'banka',
+        valuta: '',
         ponavljaj: false,
         ucestalost: 'mesecno',
         interval_vrednost: 1,
@@ -171,8 +188,15 @@ export default function TransactionModal({ show, onClose, onSaved }) {
           )}
 
           <div>
-            <label className="text-slate-400 text-sm mb-1 block">Iznos ({currency})</label>
-            <input type="number" min="0.01" step="0.01" value={form.kolicina} onChange={e => setForm({ ...form, kolicina: e.target.value })} placeholder="0.00" className="w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500" required />
+            <label className="text-slate-400 text-sm mb-1 block">Iznos</label>
+            <div className="flex gap-2">
+              <input type="number" min="0.01" step="0.01" value={form.kolicina} onChange={e => setForm({ ...form, kolicina: e.target.value })} placeholder="0.00" className="flex-1 min-w-0 bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500" required />
+              <ValutaSelect value={form.valuta} prva={devizna ? undefined : ['', currency]}
+                onChange={valuta => setForm({ ...form, valuta, ponavljaj: valuta ? false : form.ponavljaj })} />
+            </div>
+            {form.valuta && kurs && Number(form.kolicina) > 0 && (
+              <p className="text-slate-500 text-xs mt-1">≈ {formatMoneyValue(Number(form.kolicina) * kurs, 'RSD')} ulazi u statistiku i limite</p>
+            )}
           </div>
           <div>
             <label className="text-slate-400 text-sm mb-1 block">Datum</label>
@@ -182,10 +206,12 @@ export default function TransactionModal({ show, onClose, onSaved }) {
             <label className="text-slate-400 text-sm mb-1 block">Izvor sredstava</label>
             <SourcePicker value={form.izvor} onChange={izvor => setForm({ ...form, izvor })} />
           </div>
-          <label className="flex items-center gap-2 text-slate-300 text-sm">
-            <input type="checkbox" checked={form.ponavljaj} onChange={e => setForm({ ...form, ponavljaj: e.target.checked })} className="accent-amber-500" />
-            Ponavljajuća transakcija
-          </label>
+          {!form.valuta && (
+            <label className="flex items-center gap-2 text-slate-300 text-sm">
+              <input type="checkbox" checked={form.ponavljaj} onChange={e => setForm({ ...form, ponavljaj: e.target.checked })} className="accent-amber-500" />
+              Ponavljajuća transakcija
+            </label>
+          )}
           {form.ponavljaj && (
             <div>
               <label className="text-slate-400 text-sm mb-1 block">Ponavljaj svakih</label>

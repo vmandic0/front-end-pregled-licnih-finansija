@@ -10,7 +10,7 @@ export default function Prenosi() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [poruka, setPoruka] = useState('')
-  const { currency, formatMoney } = useCurrency()
+  const { formatMoney, formatMoneyValue } = useCurrency()
 
   useEffect(() => { fetchPrenosi() }, [])
 
@@ -35,16 +35,18 @@ export default function Prenosi() {
     }
   }
 
+  // Zbirovi su samo za dinarske prenose; devizni se ne sabiraju sa njima.
   const sumCents = items => items.reduce((total, item) => total + Math.round((parseFloat(item.iznos) || 0) * 100), 0) / 100
-  const uKes = sumCents(prenosi.filter(p => p.u === 'kes'))
-  const uBanku = sumCents(prenosi.filter(p => p.u === 'banka'))
+  const dinarski = prenosi.filter(p => (p.valuta || 'RSD') === 'RSD')
+  const uStednju = sumCents(dinarski.filter(p => p.u === 'stednja'))
+  const izStednje = sumCents(dinarski.filter(p => p.iz === 'stednja'))
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-white text-2xl font-bold">Prenosi</h1>
-          <p className="text-slate-500 text-sm mt-1">Premeštanje novca između banke i keša. Ne ulazi u prihode i troškove.</p>
+          <p className="text-slate-500 text-sm mt-1">Premeštanje novca između banke, keša i štednje. Ne ulazi u prihode i troškove.</p>
         </div>
         <button onClick={() => setShowModal(true)} className="flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
           <Plus size={16} /> Novi prenos
@@ -63,12 +65,12 @@ export default function Prenosi() {
           <p className="text-white text-2xl font-bold">{prenosi.length}</p>
         </div>
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
-          <p className="text-slate-500 text-xs mb-1">Banka → Keš</p>
-          <p className="text-white text-2xl font-bold">{formatMoney(uKes)}</p>
+          <p className="text-slate-500 text-xs mb-1">Prebačeno u štednju</p>
+          <p className="text-white text-2xl font-bold">{formatMoney(uStednju)}</p>
         </div>
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
-          <p className="text-slate-500 text-xs mb-1">Keš → Banka</p>
-          <p className="text-white text-2xl font-bold">{formatMoney(uBanku)}</p>
+          <p className="text-slate-500 text-xs mb-1">Uzeto iz štednje</p>
+          <p className="text-white text-2xl font-bold">{formatMoney(izStednje)}</p>
         </div>
       </div>
 
@@ -78,7 +80,7 @@ export default function Prenosi() {
             <tr className="border-b border-white/5">
               <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">DATUM</th>
               <th className="text-left text-slate-500 text-xs font-medium px-4 py-3">SMER</th>
-              <th className="text-right text-slate-500 text-xs font-medium px-4 py-3">IZNOS ({currency})</th>
+              <th className="text-right text-slate-500 text-xs font-medium px-4 py-3">IZNOS</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -93,7 +95,7 @@ export default function Prenosi() {
               <tr key={p.id} className="border-b border-white/5 hover:bg-white/2 transition">
                 <td className="px-4 py-3 text-slate-400 text-sm">{String(p.datum).slice(0, 10)}</td>
                 <td className="px-4 py-3 text-white text-sm">{IZVORI[p.iz]} → {IZVORI[p.u]}</td>
-                <td className="px-4 py-3 text-slate-300 text-sm font-medium text-right">{formatMoney(parseFloat(p.iznos))}</td>
+                <td className="px-4 py-3 text-slate-300 text-sm font-medium text-right">{(p.valuta || 'RSD') === 'RSD' ? formatMoney(parseFloat(p.iznos)) : formatMoneyValue(p.iznos, p.valuta)}</td>
                 <td className="px-4 py-3">
                   <button onClick={() => handleObrisi(p.id)} className="text-slate-600 hover:text-red-400 transition" aria-label="Obriši prenos">
                     <Trash2 size={14} />

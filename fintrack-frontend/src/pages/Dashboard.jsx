@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCurrency } from '../context/CurrencyContext'
-import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Pencil, ArrowLeftRight } from 'lucide-react'
+import { Plus, TrendingUp, TrendingDown, Star, Trophy, Landmark, Banknote, Pencil, PiggyBank, ArrowLeftRight } from 'lucide-react'
 import api from '../api/axios'
 import NotificationCenter from '../components/NotificationCenter'
 import MonthPicker from '../components/MonthPicker'
@@ -44,15 +45,16 @@ export default function Dashboard() {
   const [showTransactionModal, setShowTransactionModal] = useState(false)
   const [izvor, setIzvor] = useState('')
   const [stanje, setStanje] = useState(null)
+  const [devize, setDevize] = useState([])
   const [upozorenje, setUpozorenje] = useState('')
   const [showTransfer, setShowTransfer] = useState(false)
   const [showRaspodela, setShowRaspodela] = useState(false)
   const [ponudjeno, setPonudjeno] = useState(false)
   const [showPocetno, setShowPocetno] = useState(false)
-  const [pocetnoForm, setPocetnoForm] = useState({ banka: '', kes: '' })
+  const [pocetnoForm, setPocetnoForm] = useState({ banka: '', kes: '', stednja: '' })
   const [pocetnoError, setPocetnoError] = useState('')
   const { currency, rate } = useCurrency()
-  const { formatMoney } = useCurrency()
+  const { formatMoney, formatMoneyValue } = useCurrency()
 
   useEffect(() => {
     const fetchAll = async () => {
@@ -80,7 +82,7 @@ export default function Dashboard() {
   useEffect(() => {
     if (loading || ponudjeno || !stanje?.ponudi_raspodelu) return
     setPonudjeno(true)
-    if (Number(stanje.ukupno) > 0) setShowRaspodela(true)
+    if (Number(stanje.banka) + Number(stanje.kes) > 0) setShowRaspodela(true)
     else otvoriPocetno()
   }, [loading, stanje, ponudjeno])
 
@@ -96,7 +98,8 @@ export default function Dashboard() {
     .reduce((s, t) => s + Math.round((parseFloat(t.kolicina) || 0) * 100), 0) / 100
   const bilans = prihodi - troskovi
   const rezervisano = Number(rezervisanaSredstva?.rezervisano)
-  const visak = Number.isFinite(rezervisano) ? bilans - rezervisano : null
+  // Stednja se ne racuna kao novac za trosenje.
+  const visak = Number.isFinite(rezervisano) && stanje ? Number(stanje.banka) + Number(stanje.kes) - rezervisano : null
   const poslednje = [...mesecneTransakcije].slice(0, 5)
   const oldestMonth = transakcije
     .map(t => t.datum?.slice(0, 7))
@@ -115,13 +118,15 @@ export default function Dashboard() {
     try {
       const response = await api.get('/stanje')
       setStanje(response.data)
+      const devizeRes = await api.get('/devize')
+      setDevize(devizeRes.data)
     } catch {}
   }
 
   const otvoriPocetno = () => {
     // Backend cuva u RSD, forma je u preferiranoj valuti.
     const uValuti = value => Math.round((Number(value) || 0) * rate * 100) / 100
-    setPocetnoForm({ banka: uValuti(stanje?.pocetno?.banka), kes: uValuti(stanje?.pocetno?.kes) })
+    setPocetnoForm({ banka: uValuti(stanje?.pocetno?.banka), kes: uValuti(stanje?.pocetno?.kes), stednja: uValuti(stanje?.pocetno?.stednja) })
     setPocetnoError('')
     setShowPocetno(true)
   }
@@ -148,7 +153,7 @@ export default function Dashboard() {
     e.preventDefault()
     setPocetnoError('')
     try {
-      await api.put('/stanje/pocetno', { banka: pocetnoForm.banka, kes: pocetnoForm.kes })
+      await api.put('/stanje/pocetno', pocetnoForm)
       setShowPocetno(false)
       await osveziStanje()
     } catch (error) {
@@ -208,7 +213,7 @@ export default function Dashboard() {
       )}
 
       {/* Stanje po izvoru sredstava */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-2">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
         {[
           ['Banka', stanje?.banka, Landmark, rezervisanaSredstva?.rezervisano_po_izvoru?.banka,
             'Rezervisana sredstva su veća od stanja u banci. Uplatite novac na račun ili prebacite keš u banku.',
@@ -251,7 +256,24 @@ export default function Dashboard() {
             </div>
           )
         })}
+        <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-white text-sm font-medium">Štednja</p>
+            <PiggyBank size={14} className="text-slate-500" />
+          </div>
+          <p className="text-slate-500 text-xs mb-1">Ušteđeno</p>
+          <p className={`text-2xl font-bold ${Number(stanje?.stednja) < 0 ? 'text-red-400' : 'text-white'}`}>
+            {stanje ? formatMoney(Number(stanje.stednja)) : '—'}
+          </p>
+          <p className="text-slate-500 text-xs mt-3">Ne računa se u novac za trošenje. Puni se prenosom.</p>
+        </div>
       </div>
+      {devize.length > 0 && (
+        <Link to="/devize" className="block bg-[var(--bg-card)] border border-white/5 rounded-xl px-4 py-3 mb-2 text-sm text-slate-300 hover:text-white">
+          <span className="text-slate-500">Devize: </span>
+          {devize.map(d => formatMoneyValue(d.ukupno, d.valuta)).join(' · ')} →
+        </Link>
+      )}
       <div className="flex items-center justify-between flex-wrap gap-3 mb-6">
         <button type="button" onClick={otvoriPocetno} className="flex items-center gap-1 text-slate-400 hover:text-white text-xs transition">
           <Pencil size={12} /> Podesi početno stanje
@@ -314,7 +336,9 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <span className={`text-sm font-medium ${t.kategorija?.tip === 'prihod' ? 'text-green-400' : 'text-red-400'}`}>
-                  {formatMoney(t.kategorija?.tip === 'prihod' ? parseFloat(t.kolicina) : -parseFloat(t.kolicina), { sign: true })}
+                  {t.valuta_original
+                    ? `${t.kategorija?.tip === 'prihod' ? '+' : '−'}${formatMoneyValue(t.kolicina_original, t.valuta_original)}`
+                    : formatMoney(t.kategorija?.tip === 'prihod' ? parseFloat(t.kolicina) : -parseFloat(t.kolicina), { sign: true })}
                 </span>
               </div>
             ))}
@@ -356,7 +380,7 @@ export default function Dashboard() {
             <h2 className="text-white font-semibold mb-1">Početno stanje</h2>
             <p className="text-slate-400 text-sm mb-4">Koliko ste imali na računu i u kešu pre nego što ste počeli da unosite transakcije.</p>
             <form onSubmit={sacuvajPocetno} className="flex flex-col gap-4">
-              {[['banka', 'Banka'], ['kes', 'Keš']].map(([key, label]) => (
+              {[['banka', 'Banka'], ['kes', 'Keš'], ['stednja', 'Štednja']].map(([key, label]) => (
                 <div key={key}>
                   <label className="text-slate-400 text-sm mb-1 block">{label} ({currency})</label>
                   <input type="number" step="0.01" value={pocetnoForm[key]} onChange={e => setPocetnoForm({ ...pocetnoForm, [key]: e.target.value })}

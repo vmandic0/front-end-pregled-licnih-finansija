@@ -11,7 +11,8 @@ export default function RaspodelaModal({ stanje, onClose, onSaved }) {
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const ukupno = round2(stanje.ukupno * rate)
+  // Stednja se ne raspodeljuje, samo banka i kes.
+  const ukupno = round2((stanje.banka + stanje.kes) * rate)
   const banka = round2(ukupno - round2(kes))
 
   const handleSubmit = async (e) => {
@@ -32,7 +33,7 @@ export default function RaspodelaModal({ stanje, onClose, onSaved }) {
       <div className="bg-[var(--bg-card)] border border-white/10 rounded-xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <h2 className="text-white font-semibold mb-1">Ispravi raspodelu</h2>
         <p className="text-slate-400 text-sm mb-4">
-          Ukupno imate {formatMoneyValue(ukupno, currency)}. Koliko od toga je trenutno u kešu?
+          U banci i kešu ukupno imate {formatMoneyValue(ukupno, currency)}. Koliko od toga je trenutno u kešu?
         </p>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div>

@@ -1,4 +1,4 @@
-export const IZVORI = { banka: 'Banka', kes: 'Keš' }
+export const IZVORI = { banka: 'Banka', kes: 'Keš', stednja: 'Štednja' }
 
 // Segmentirani izbor izvora sredstava. Sa `withAll` dodaje opciju "Sve" (za filtere).
 export default function SourcePicker({ value, onChange, withAll = false, size = 'md' }) {

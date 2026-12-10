@@ -19,7 +19,7 @@ export default function Transakcije() {
   const [editing, setEditing] = useState(null)
   const [ponavljajuce, setPonavljajuce] = useState([])
   const [poruka, setPoruka] = useState('')
-  const { currency, formatMoney } = useCurrency()
+  const { currency, formatMoney, formatMoneyValue } = useCurrency()
 
   useEffect(() => { fetchAll() }, [])
 
@@ -207,6 +207,7 @@ export default function Transakcije() {
                 <td className="px-4 py-3 text-slate-400 text-sm">{IZVORI[t.izvor] || 'Banka'}</td>
                 <td className={`px-4 py-3 text-sm font-medium text-right ${t.kategorija?.tip === 'prihod' ? 'text-green-400' : 'text-red-400'}`}>
                   {formatMoney(t.kategorija?.tip === 'prihod' ? parseFloat(t.kolicina) : -parseFloat(t.kolicina), { sign: true })}
+                  {t.valuta_original && <span className="block text-slate-500 text-xs font-normal">{formatMoneyValue(t.kolicina_original, t.valuta_original)}</span>}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   <button onClick={() => setEditing(t)} className="text-slate-600 hover:text-amber-400 transition mr-3" aria-label="Izmeni transakciju">

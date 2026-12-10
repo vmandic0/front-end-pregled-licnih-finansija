@@ -12,6 +12,7 @@ import Dashboard from './pages/Dashboard'
 import Transakcije from './pages/Transakcije'
 import Prenosi from './pages/Prenosi'
 import Podesavanja from './pages/Podesavanja'
+import Devize from './pages/Devize'
 import PromenaLozinke from './pages/PromenaLozinke'
 import Kategorije from './pages/Kategorije'
 import Limiti from './pages/Limiti'
@@ -41,6 +42,7 @@ export default function App() {
               <Route path="/transakcije" element={<Transakcije />} />
               <Route path="/prenosi" element={<Prenosi />} />
               <Route path="/podesavanja" element={<Podesavanja />} />
+              <Route path="/devize" element={<Devize />} />
               <Route path="/promena-lozinke" element={<PromenaLozinke />} />
               <Route path="/kategorije" element={<Kategorije />} />
               <Route path="/limiti" element={<Limiti />} />
