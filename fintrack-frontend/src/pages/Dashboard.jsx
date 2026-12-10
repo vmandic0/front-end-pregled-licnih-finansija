@@ -8,6 +8,7 @@ import MonthPicker from '../components/MonthPicker'
 import TransactionModal from '../components/TransactionModal'
 import SourcePicker from '../components/SourcePicker'
 import TransferModal from '../components/TransferModal'
+import RaspodelaModal from '../components/RaspodelaModal'
 import { formatMonth } from '../utils/date'
 
 function getCurrentMonth() {
@@ -45,6 +46,8 @@ export default function Dashboard() {
   const [stanje, setStanje] = useState(null)
   const [upozorenje, setUpozorenje] = useState('')
   const [showTransfer, setShowTransfer] = useState(false)
+  const [showRaspodela, setShowRaspodela] = useState(false)
+  const [ponudjeno, setPonudjeno] = useState(false)
   const [showPocetno, setShowPocetno] = useState(false)
   const [pocetnoForm, setPocetnoForm] = useState({ banka: '', kes: '' })
   const [pocetnoError, setPocetnoError] = useState('')
@@ -73,6 +76,14 @@ export default function Dashboard() {
 
   // Statistika i limiti: ukupno (banka + keš), uz opcioni filter po izvoru.
   const vidljive = izvor ? transakcije.filter(t => (t.izvor || 'banka') === izvor) : transakcije
+  // Prvi put se korisniku sam ponudi unos: raspodela ako vec ima novca, inace pocetno stanje.
+  useEffect(() => {
+    if (loading || ponudjeno || !stanje?.ponudi_raspodelu) return
+    setPonudjeno(true)
+    if (Number(stanje.ukupno) > 0) setShowRaspodela(true)
+    else otvoriPocetno()
+  }, [loading, stanje, ponudjeno])
+
   const mesecneTransakcije = vidljive.filter(t => t.datum?.slice(0, 7) === selectedMonth)
   const sumCents = items => items.reduce((total, item) => total + Math.round((parseFloat(item.kolicina) || 0) * 100), 0) / 100
   const prihodi = sumCents(vidljive.filter(t => t.kategorija?.tip === 'prihod'))
@@ -113,6 +124,24 @@ export default function Dashboard() {
     setPocetnoForm({ banka: uValuti(stanje?.pocetno?.banka), kes: uValuti(stanje?.pocetno?.kes) })
     setPocetnoError('')
     setShowPocetno(true)
+  }
+
+  const preskociPonudu = async () => {
+    if (!stanje?.ponudi_raspodelu) return
+    try {
+      await api.post('/stanje/raspodela/preskoci')
+      await osveziStanje()
+    } catch {}
+  }
+
+  const zatvoriPocetno = () => {
+    setShowPocetno(false)
+    preskociPonudu()
+  }
+
+  const zatvoriRaspodelu = () => {
+    setShowRaspodela(false)
+    preskociPonudu()
   }
 
   const sacuvajPocetno = async (e) => {
@@ -227,6 +256,9 @@ export default function Dashboard() {
         <button type="button" onClick={otvoriPocetno} className="flex items-center gap-1 text-slate-400 hover:text-white text-xs transition">
           <Pencil size={12} /> Podesi početno stanje
         </button>
+        <button type="button" onClick={() => setShowRaspodela(true)} disabled={!stanje} className="flex items-center gap-1 text-slate-400 hover:text-white text-xs transition mr-auto">
+          <ArrowLeftRight size={12} /> Ispravi raspodelu
+        </button>
         <div className="flex items-center gap-2">
           <span className="text-slate-500 text-xs">Statistika i limiti:</span>
           <div className="w-52"><SourcePicker value={izvor} onChange={setIzvor} withAll size="sm" /></div>
@@ -333,12 +365,23 @@ export default function Dashboard() {
               ))}
               {pocetnoError && <p className="text-red-400 text-sm">{pocetnoError}</p>}
               <div className="flex gap-3">
-                <button type="button" onClick={() => setShowPocetno(false)} className="flex-1 bg-white/5 text-slate-300 py-3 rounded-lg">Otkaži</button>
+                <button type="button" onClick={zatvoriPocetno} className="flex-1 bg-white/5 text-slate-300 py-3 rounded-lg">Otkaži</button>
                 <button type="submit" className="flex-1 bg-amber-500 hover:bg-amber-400 text-white font-semibold py-3 rounded-lg">Sačuvaj</button>
               </div>
             </form>
           </div>
         </div>
+      )}
+
+      {showRaspodela && stanje && (
+        <RaspodelaModal
+          stanje={stanje}
+          onClose={zatvoriRaspodelu}
+          onSaved={async () => {
+            await osveziStanje()
+            setShowRaspodela(false)
+          }}
+        />
       )}
 
       <TransferModal
