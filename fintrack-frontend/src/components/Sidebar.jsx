@@ -6,7 +6,7 @@ import { useTheme } from '../context/ThemeContext'
 import {
   LayoutDashboard, ArrowLeftRight, Tag, Sliders,
   CreditCard, FileText, Users, BarChart2,
-  Globe, LogOut, Star, PiggyBank, Sun, Moon, Repeat2, ArrowRightLeft
+  Globe, LogOut, Star, PiggyBank, Sun, Moon, Repeat2, ArrowRightLeft, Settings
 } from 'lucide-react'
 
 const navItem = 'flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:text-white hover:bg-white/5 transition-all'
@@ -125,6 +125,10 @@ export default function Sidebar() {
 
         {/* User info + logout */}
         <div className="mt-auto">
+          <NavLink to="/podesavanja" onClick={close} className={({ isActive }) => `${isActive ? activeItem : navItem} mb-1`}>
+            <Settings size={16} /> Podešavanja
+          </NavLink>
+
           {/* Dark/Light toggle */}
           <button
             onClick={toggleTema}

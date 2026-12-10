@@ -8,13 +8,7 @@ export default function Valute() {
   const [form, setForm] = useState({ iznos: '', iz_valute: 'RSD', u_valutu: 'EUR' })
   const [rezultat, setRezultat] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [prefVal, setPrefVal] = useState('')
-  const [poruka, setPoruka] = useState('')
-  const { currency, changeCurrency, formatMoneyValue } = useCurrency()
-
-  useEffect(() => {
-    setPrefVal(currency)
-  }, [currency])
+  const { formatMoneyValue } = useCurrency()
 
   useEffect(() => { fetchValute() }, [])
 
@@ -35,13 +29,6 @@ export default function Valute() {
     setLoading(false)
   }
 
-  const handlePromeniValutu = async () => {
-    try {
-      await changeCurrency(prefVal)
-      setPoruka(`Preferovana valuta promenjena na ${prefVal}`)
-    } catch {}
-  }
-
   const valutaOptions = valute.map(([kod, naziv]) => (
     <option key={kod} value={kod}>{naziv}</option>
   ))
@@ -50,7 +37,7 @@ export default function Valute() {
     <div>
       <h1 className="text-white text-2xl font-bold mb-6">Valute</h1>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="max-w-2xl">
         {/* Konvertor */}
         <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-5">
           <p className="text-white font-medium mb-4">Konverzija valuta</p>
@@ -91,22 +78,6 @@ export default function Valute() {
           )}
         </div>
 
-        {/* Promena preferovane valute */}
-        <div className="bg-[var(--bg-card)] border border-white/5 rounded-xl p-5">
-          <p className="text-white font-medium mb-4">Preferovana valuta</p>
-          <p className="text-slate-400 text-sm mb-4">Izaberite valutu u kojoj će biti prikazane vaše finansije.</p>
-          {poruka && <div className="bg-green-500/10 border border-green-500/30 text-green-400 text-sm px-4 py-3 rounded-lg mb-4">{poruka}</div>}
-          <div className="flex gap-3">
-            <select value={prefVal} onChange={e => setPrefVal(e.target.value)}
-              className="flex-1 bg-white/5 border border-white/10 text-white px-3 py-3 rounded-lg outline-none focus:border-amber-500 text-sm">
-              {valutaOptions}
-            </select>
-            <button onClick={handlePromeniValutu} disabled={!prefVal || loading}
-              className="bg-amber-500 hover:bg-amber-400 text-white text-sm px-4 py-3 rounded-lg transition disabled:opacity-50">
-              Sačuvaj
-            </button>
-          </div>
-        </div>
       </div>
     </div>
   )

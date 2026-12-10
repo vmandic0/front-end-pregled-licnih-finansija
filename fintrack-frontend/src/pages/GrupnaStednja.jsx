@@ -4,6 +4,7 @@ import api from '../api/axios'
 import { todayLocal } from '../utils/date'
 import { Plus, Users, Search, Trash2 } from 'lucide-react'
 import { useCurrency } from '../context/CurrencyContext'
+import { useAuth } from '../context/AuthContext'
 
 export default function GrupnaStednja() {
   const [grupe, setGrupe] = useState([])
@@ -19,6 +20,8 @@ export default function GrupnaStednja() {
   const [saving, setSaving] = useState(false)
   const savingRef = useRef(false)
   const { currency, formatMoney } = useCurrency()
+  const { user } = useAuth()
+  const mojId = user?.klijent?.id
 
   useEffect(() => { fetchGrupe() }, [])
 
@@ -84,6 +87,34 @@ export default function GrupnaStednja() {
       setPoruka(res.data?.message || 'Grupa je uspešno obrisana.')
     } catch {
       setPoruka('Nije moguće obrisati ili zatvoriti grupu.')
+    }
+  }
+
+  // Jedan clan moze imati vise uplata; oni koji su izasli se ne racunaju.
+  const aktivniClanovi = grupa => [...new Map(
+    (grupa.udeli || []).filter(udeo => !udeo.napustio_at).map(udeo => [udeo.klijent_id, udeo])
+  ).values()]
+
+  const handleNapusti = async grupa => {
+    if (!window.confirm(`Izaći iz grupe „${grupa.naziv}“? Vaše uplate ostaju u grupi.`)) return
+    try {
+      const res = await api.post(`/grupe/${grupa.id}/napusti`)
+      setPoruka(res.data.message)
+      await fetchGrupe()
+    } catch (error) {
+      setPoruka(error.response?.data?.message || 'Izlazak iz grupe nije uspeo.')
+    }
+  }
+
+  const handlePrenesiVlasnistvo = async (grupa, klijentId) => {
+    const ime = aktivniClanovi(grupa).find(udeo => udeo.klijent_id === klijentId)?.klijent?.user?.name || 'ovom članu'
+    if (!window.confirm(`Preneti vlasništvo grupe „${grupa.naziv}“ na: ${ime}?`)) return
+    try {
+      const res = await api.post(`/grupe/${grupa.id}/vlasnik`, { klijent_id: klijentId })
+      setPoruka(res.data.message)
+      await fetchGrupe()
+    } catch (error) {
+      setPoruka(error.response?.data?.message || 'Prenos vlasništva nije uspeo.')
     }
   }
 
@@ -168,17 +199,35 @@ export default function GrupnaStednja() {
                 <span className="text-slate-500 text-sm">{formatMoney(parseFloat(g.trenutnoPrikupljeno || 0))} / {formatMoney(parseFloat(g.ciljIznos))}</span>
                 <div className="flex items-center gap-1">
                   <Users size={13} className="text-slate-500" />
-                  <span className="text-slate-500 text-xs">{g.udeli?.length || 0} članova</span>
+                  <span className="text-slate-500 text-xs">{aktivniClanovi(g).length} članova</span>
                 </div>
               </div>
-              {g.udeli?.length > 0 && (
+              {aktivniClanovi(g).length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-3">
-                  {g.udeli.map(udeo => (
+                  {aktivniClanovi(g).map(udeo => (
                     <span key={udeo.id} className="text-slate-400 text-xs bg-white/5 px-2 py-1 rounded-full">
                       {udeo.klijent?.user?.name || 'Član'}
                     </span>
                   ))}
                 </div>
+              )}
+              {!g.zatvorena_at && !g.je_kreator && (
+                <button onClick={() => handleNapusti(g)} className="text-slate-400 hover:text-red-400 text-xs mt-3">
+                  Izađi iz grupe
+                </button>
+              )}
+              {!g.zatvorena_at && g.je_kreator && aktivniClanovi(g).some(udeo => udeo.klijent_id !== mojId) && (
+                <select
+                  value=""
+                  onChange={e => handlePrenesiVlasnistvo(g, Number(e.target.value))}
+                  className="mt-3 bg-white/5 border border-white/10 text-slate-300 px-3 py-2 rounded-lg text-xs outline-none focus:border-amber-500"
+                  aria-label={`Prenesi vlasništvo grupe ${g.naziv}`}
+                >
+                  <option value="" disabled>Prenesi vlasništvo...</option>
+                  {aktivniClanovi(g).filter(udeo => udeo.klijent_id !== mojId).map(udeo => (
+                    <option key={udeo.klijent_id} value={udeo.klijent_id}>{udeo.klijent?.user?.name || 'Član'}</option>
+                  ))}
+                </select>
               )}
               {g.pozivi?.some(poziv => poziv.status === 'na_cekanju') && (
                 <p className="text-amber-400 text-xs mt-3">
