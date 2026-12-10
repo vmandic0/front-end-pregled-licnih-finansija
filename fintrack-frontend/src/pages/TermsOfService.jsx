@@ -97,6 +97,17 @@ export default function TermsOfService() {
           ]} />
         </Section>
 
+        <Section title="Spoljni servisi">
+          <P>Da bi aplikacija radila, deo podataka obrađuju sledeći spoljni servisi:</P>
+          <Ul items={[
+            'Render (hosting aplikacije) i Neon (baza podataka): kroz njih prolaze, odnosno kod njih se čuvaju podaci koje unesete.',
+            'Cloudinary: čuva profilnu sliku, ako je dodate.',
+            'ExchangeRate-API: kursevi valuta; ne šalju mu se podaci o vama.',
+            'Have I Been Pwned: provera da li se nova lozinka pojavila u poznatim curenjima. Šalje se samo deo njenog heša, nikada sama lozinka.',
+          ]} />
+          <P>Ovi servisi podatke obrađuju po sopstvenim pravilima privatnosti, a njihovi serveri mogu biti van vaše države.</P>
+        </Section>
+
         <Section title="Uzrast korisnika">
           <P>
             Aplikaciju mogu koristiti samo osobe koje imaju najmanje 16 godina. Registracijom potvrđujete da ispunjavate ovaj uslov. Ako se utvrdi da je nalog otvorila osoba mlađa od 16 godina, nalog može biti obrisan.
