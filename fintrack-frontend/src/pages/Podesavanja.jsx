@@ -3,11 +3,14 @@ import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/AuthContext'
 import { useCurrency } from '../context/CurrencyContext'
+import ProfilKartica from '../components/ProfilKartica'
+import BrisanjeNaloga from '../components/BrisanjeNaloga'
+import { preuzmiPodatke } from '../api/izvoz'
 
 const cardClass = 'bg-[var(--bg-card)] border border-white/5 rounded-xl p-5'
 
 export default function Podesavanja() {
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const { currency, changeCurrency } = useCurrency()
   const navigate = useNavigate()
   const [valute, setValute] = useState([])
@@ -55,11 +58,7 @@ export default function Podesavanja() {
       {greska && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-lg mb-4">{greska}</div>}
 
       <div className="flex flex-col gap-4 max-w-2xl">
-        <div className={cardClass}>
-          <p className="text-white font-medium mb-3">Nalog</p>
-          <p className="text-slate-300 text-sm">{user?.name}</p>
-          <p className="text-slate-500 text-sm">{user?.email}</p>
-        </div>
+        <ProfilKartica onPoruka={setPoruka} onGreska={setGreska} />
 
         <div className={cardClass}>
           <p className="text-white font-medium mb-1">Preferirana valuta</p>
@@ -90,6 +89,17 @@ export default function Podesavanja() {
             </>
           )}
         </div>
+
+        <div className={cardClass}>
+          <p className="text-white font-medium mb-1">Moji podaci</p>
+          <p className="text-slate-400 text-sm mb-4">Svi vaši unosi u jednom JSON fajlu.</p>
+          <button onClick={() => preuzmiPodatke().catch(() => setGreska('Preuzimanje nije uspelo.'))}
+            className="bg-white/5 hover:bg-white/10 text-slate-200 text-sm px-4 py-3 rounded-lg transition">
+            Preuzmi podatke
+          </button>
+        </div>
+
+        {!user?.is_demo && !isAdmin() && <BrisanjeNaloga />}
       </div>
     </div>
   )

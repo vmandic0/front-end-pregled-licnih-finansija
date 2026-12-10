@@ -25,7 +25,7 @@ export default function TermsOfService() {
         </button>
 
         <h1 className="text-white text-3xl font-bold mb-1">Uslovi korišćenja i Autorska prava</h1>
-        <p className="text-slate-500 text-sm mb-10">Poslednje ažurirano: 02.11.2026</p>
+        <p className="text-slate-500 text-sm mb-10">Poslednje ažurirano: 10.12.2026</p>
 
         {/* <p className="text-slate-400 text-sm bg-white/5 border border-white/10 rounded-lg px-4 py-3 mb-10">
           Ovo je opšti tekst pripremljen za studentski/portfolio projekat i ne predstavlja pravni savet advokata.
@@ -90,7 +90,9 @@ export default function TermsOfService() {
             'Podaci koje unesete (transakcije, kategorije, iznosi) čuvaju se u bazi podataka aplikacije radi prikazivanja i obrade unutar samog alata.',
             'Lozinke se čuvaju u heš (hashed) obliku i nisu čitljive u izvornom tekstu.',
             'Podaci se ne prodaju niti dele sa trećim stranama u marketinške svrhe.',
-            'Korisnik u svakom trenutku može zatražiti brisanje svog naloga i podataka.',
+            'Korisnik u Podešavanjima može preuzeti svoje podatke i zatražiti brisanje naloga.',
+            'Nalog se trajno briše 30 dana posle zahteva; do tada korisnik može da ga vrati.',
+            'Uplate u grupe sa drugim korisnicima ostaju evidentirane bez ličnih podataka, pod imenom „Obrisan korisnik“.',
             'Aplikacija koristi standardne mere zaštite (autentifikacija, enkriptovana komunikacija) u meri u kojoj to dozvoljava infrastruktura na kojoj je hostovana.',
           ]} />
         </Section>

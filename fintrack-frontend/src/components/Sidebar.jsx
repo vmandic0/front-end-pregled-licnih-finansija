@@ -143,7 +143,9 @@ export default function Sidebar() {
 
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/5 mb-2">
             <div className="w-7 h-7 rounded-full bg-amber-500 flex items-center justify-center text-xs font-bold text-white">
-              {user?.name?.charAt(0).toUpperCase()}
+              {user?.profile_image
+                ? <img src={user.profile_image} alt="" className="w-full h-full rounded-full object-cover" />
+                : user?.name?.charAt(0).toUpperCase()}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-white text-xs font-medium truncate">{user?.name}</p>

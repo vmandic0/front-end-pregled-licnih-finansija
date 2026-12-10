@@ -9,6 +9,7 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [poruka] = useState(() => sessionStorage.getItem('fintrack:poruka'))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -16,6 +17,7 @@ export default function Login() {
     setLoading(true)
     try {
     await login(form.email, form.password)
+    sessionStorage.removeItem('fintrack:poruka')
     navigate('/dashboard')
     } catch (err) {
       setError(err.response?.status === 419
@@ -59,6 +61,12 @@ export default function Login() {
         <div className="w-full max-w-sm">
           <h2 className="text-white text-3xl font-bold mb-1">Dobrodošli nazad</h2>
           <p className="text-slate-400 mb-8">Prijavite se na vaš nalog</p>
+
+          {poruka && (
+            <div className="bg-amber-500/10 border border-amber-500/30 text-amber-500 text-sm px-4 py-3 rounded-lg mb-4">
+              {poruka}
+            </div>
+          )}
 
           {error && (
             <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-4 py-3 rounded-lg mb-4">

@@ -72,11 +72,19 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const refreshUser = async () => {
+    const res = await api.get('/user')
+    setUser(res.data)
+  }
+
+  // Server je već odjavio korisnika (npr. posle zakazivanja brisanja).
+  const zavrsiSesiju = () => setUser(null)
+
   const isAdmin = () => user?.type === 'administrator'
   const isPremium = () => isAdmin() || user?.klijent?.premium_klijent === true
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, isAdmin, isPremium, loading }}>
+    <AuthContext.Provider value={{ user, refreshUser, zavrsiSesiju, login, register, logout, isAdmin, isPremium, loading }}>
       {children}
     </AuthContext.Provider>
   )
