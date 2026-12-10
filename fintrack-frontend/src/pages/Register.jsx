@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Check, Star } from 'lucide-react'
 import Footer from '../components/Footer'
+import PasswordRules, { passwordIsValid } from '../components/PasswordRules'
 
 export default function Register() {
   const { register } = useAuth()
@@ -33,7 +34,9 @@ export default function Register() {
       await register(form.name, form.email, form.password, form.password_confirmation, true)
       navigate('/dashboard')
     } catch (err) {
-      setError(err.response?.data?.message || 'Greška pri registraciji.')
+      setError(err.response?.data?.errors?.password
+        ? 'Ova lozinka se pojavila u poznatim curenjima podataka. Izaberite drugu.'
+        : err.response?.data?.message || 'Greška pri registraciji.')
     } finally {
       setLoading(false)
     }
@@ -122,6 +125,7 @@ export default function Register() {
                 required
               />
             </div>
+            <PasswordRules password={form.password} confirmation={form.password_confirmation} />
             <label htmlFor="terms-accepted" className="flex items-start gap-3 text-slate-400 text-sm cursor-pointer">
               <input
                 id="terms-accepted"
@@ -156,7 +160,7 @@ export default function Register() {
             </label>
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !passwordIsValid(form.password, form.password_confirmation)}
               className="w-full bg-amber-500 hover:bg-amber-400 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50"
             >
               {loading ? 'Registracija...' : 'Registruj se'}

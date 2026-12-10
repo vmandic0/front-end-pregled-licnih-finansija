@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
+import PasswordRules, { passwordIsValid } from '../components/PasswordRules'
 
 const inputClass = 'w-full bg-white/5 border border-white/10 text-white px-4 py-3 rounded-lg outline-none focus:border-amber-500'
 const prazno = { trenutna_lozinka: '', password: '', password_confirmation: '' }
@@ -38,7 +39,7 @@ export default function PromenaLozinke() {
     } catch (postError) {
       if (postError.response?.status === 410) setIstekao(true)
       const errors = postError.response?.data?.errors
-      setError((errors && Object.values(errors)[0]?.[0]) || postError.response?.data?.message || 'Promena lozinke nije uspela.')
+      setError((errors?.password && 'Ova lozinka se pojavila u poznatim curenjima podataka. Izaberite drugu.') || (errors && Object.values(errors)[0]?.[0]) || postError.response?.data?.message || 'Promena lozinke nije uspela.')
     }
     setSaving(false)
   }
@@ -60,7 +61,7 @@ export default function PromenaLozinke() {
             )}
             {[
               ['trenutna_lozinka', 'Trenutna lozinka', 'current-password'],
-              ['password', 'Nova lozinka (najmanje 8 znakova)', 'new-password'],
+              ['password', 'Nova lozinka', 'new-password'],
               ['password_confirmation', 'Ponovite novu lozinku', 'new-password'],
             ].map(([key, label, autoComplete]) => (
               <div key={key}>
@@ -68,8 +69,9 @@ export default function PromenaLozinke() {
                 <input type="password" autoComplete={autoComplete} value={form[key]} onChange={e => setForm({ ...form, [key]: e.target.value })} className={inputClass} required />
               </div>
             ))}
+            <PasswordRules password={form.password} confirmation={form.password_confirmation} />
             {error && <p className="text-red-400 text-sm">{error}</p>}
-            <button type="submit" disabled={saving} className="bg-amber-500 hover:bg-amber-400 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50">
+            <button type="submit" disabled={saving || !passwordIsValid(form.password, form.password_confirmation)} className="bg-amber-500 hover:bg-amber-400 text-white font-semibold py-3 rounded-lg transition disabled:opacity-50">
               {saving ? 'Čuvanje...' : 'Promeni lozinku'}
             </button>
           </form>
